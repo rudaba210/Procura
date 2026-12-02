@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}{{ supplier.name }} | Procura{% endblock %}
+
+{% block content %}
+    <div class="breadcrumbs"><a href="{% url 'suppliers:list' %}">Suppliers</a><span>/</span><span>Supplier details</span></div>
+    <section class="page-heading">
+        <div><p class="eyebrow">SUPPLIER PROFILE</p><h1>{{ supplier.name }}</h1><p class="page-description">Supplier contact and procurement information.</p></div>
+        <span class="status-badge {% if supplier.is_active %}status-active{% else %}status-inactive{% endif %}">{% if supplier.is_active %}Active{% else %}Inactive{% endif %}</span>
+    </section>
+    <section class="panel detail-panel">
+        <dl class="detail-grid">
+            <div><dt>Contact person</dt><dd>{{ supplier.contact_person|default:"—" }}</dd></div>
+            <div><dt>Email</dt><dd>{{ supplier.contact_email|default:"—" }}</dd></div>
+            <div><dt>Phone</dt><dd>{{ supplier.phone|default:"—" }}</dd></div>
+            <div><dt>Categories</dt><dd>{{ supplier.categories.all|join:", "|default:"—" }}</dd></div>
+            <div class="field-full"><dt>Address</dt><dd>{{ supplier.address|linebreaksbr|default:"—" }}</dd></div>
+            <div class="field-full"><dt>Notes</dt><dd>{{ supplier.notes|linebreaksbr|default:"—" }}</dd></div>
+        </dl>
+    </section>
+    {% if can_manage_suppliers %}
+        <div class="form-actions detail-actions">
+            <a class="button button-secondary" href="{% url 'suppliers:update' supplier.pk %}">Edit supplier</a>
+            <form method="post" action="{% url 'suppliers:toggle-active' supplier.pk %}">
+                {% csrf_token %}
+                <button class="button button-ghost" type="submit">{% if supplier.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+            </form>
+        </div>
+    {% endif %}
+{% endblock %}

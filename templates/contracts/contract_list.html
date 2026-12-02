@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Contracts | Procura{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">POST-APPROVAL TRACKING</p>
+            <h1>Contracts &amp; Purchase Orders</h1>
+            <p class="page-description">Track awarded supplier references, values, and expiry dates.</p>
+        </div>
+    </section>
+    <section class="panel supplier-panel">
+        <form method="get" class="filter-bar">
+            <div class="form-field search-field">
+                <label for="contract-search">Search contracts</label>
+                <input id="contract-search" type="search" name="q" value="{{ query }}" placeholder="Reference, supplier or request">
+            </div>
+            <div class="form-field status-filter">
+                <label for="contract-status">Status</label>
+                <select id="contract-status" name="status">
+                    <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="expiring" {% if status == 'expiring' %}selected{% endif %}>Expiring soon</option>
+                    <option value="expired" {% if status == 'expired' %}selected{% endif %}>Expired</option>
+                    <option value="closed" {% if status == 'closed' %}selected{% endif %}>Closed / cancelled</option>
+                    <option value="all" {% if status == 'all' %}selected{% endif %}>All</option>
+                </select>
+            </div>
+            <button class="button button-secondary filter-button" type="submit">Apply filters</button>
+        </form>
+        {% if contracts %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr><th scope="col">Reference</th><th scope="col">Request</th><th scope="col">Supplier</th><th scope="col">End date</th><th scope="col">Status</th><th scope="col" class="numeric">Value</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for contract in contracts %}
+                            <tr>
+                                <td><a class="table-link" href="{% url 'contracts:detail' contract.pk %}">{{ contract.reference_number }}</a></td>
+                                <td>{{ contract.purchase_request.request_number }} · {{ contract.purchase_request.title }}</td>
+                                <td>{{ contract.supplier.name }}</td>
+                                <td>{% if contract.end_date %}{{ contract.end_date|date:"M j, Y" }}{% else %}—{% endif %}</td>
+                                <td><span class="status-badge {% if contract.is_expiring_soon %}status-expiring{% else %}status-{{ contract.effective_status }}{% endif %}">{{ contract.expiry_status_label }}</span></td>
+                                <td class="numeric">{{ contract.currency }} {{ contract.contract_value|floatformat:2 }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true">C</span>
+                <h3>No contracts to show</h3>
+                <p>Contracts and purchase orders will be available after a request is approved.</p>
+                <a class="button button-secondary" href="{% url 'purchase_requests:list' %}">View purchase requests</a>
+            </div>
+        {% endif %}
+        {% if page_obj.has_other_pages %}
+            <nav class="pagination" aria-label="Contract pages">
+                {% if page_obj.has_previous %}
+                    <a class="button button-ghost button-small" href="?q={{ query|urlencode }}&status={{ status|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>
+                {% endif %}
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a class="button button-ghost button-small" href="?q={{ query|urlencode }}&status={{ status|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

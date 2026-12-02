@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | Procura{% endblock %}
+
+{% block content %}
+    <div class="breadcrumbs"><a href="{% url 'suppliers:list' %}">Suppliers</a><span>/</span><span>{{ title }}</span></div>
+    <section class="page-heading">
+        <div><p class="eyebrow">SUPPLIER DIRECTORY</p><h1>{{ title }}</h1><p class="page-description">Add the supplier's business and contact information.</p></div>
+    </section>
+    <form method="post" class="panel supplier-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-field {% if field.name == 'address' or field.name == 'notes' or field.name == 'categories' %}field-full{% endif %}">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="form-actions">
+            <a class="button button-ghost" href="{% url 'suppliers:list' %}">Cancel</a>
+            <button class="button button-primary" type="submit">Save supplier</button>
+        </div>
+    </form>
+{% endblock %}

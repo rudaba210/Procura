@@ -1,0 +1,57 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Procura | Smart Procurement{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+    {% if user.is_authenticated %}
+        <div class="app-shell">
+            <aside class="sidebar">
+                <a class="brand" href="{% url 'core:dashboard' %}">
+                    <span class="brand-name">Procura</span>
+                    <span class="brand-caption">Smart Procurement</span>
+                </a>
+                <nav class="primary-nav" aria-label="Main navigation">
+                    <a class="nav-link {% if request.resolver_match.app_name == 'core' %}is-active{% endif %}" href="{% url 'core:dashboard' %}">Dashboard</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'purchase_requests' %}is-active{% endif %}" href="{% url 'purchase_requests:list' %}">Purchase Requests</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'suppliers' %}is-active{% endif %}" href="{% url 'suppliers:list' %}">Suppliers</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'quotations' %}is-active{% endif %}" href="{% url 'quotations:list' %}">Quotations</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'approvals' %}is-active{% endif %}" href="{% url 'approvals:list' %}">Approvals</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'contracts' %}is-active{% endif %}" href="{% url 'contracts:list' %}">Contracts</a>
+                    <a class="nav-link {% if request.resolver_match.app_name == 'core' and request.resolver_match.url_name == 'reports' %}is-active{% endif %}" href="{% url 'core:reports' %}">Reports</a>
+                </nav>
+                <div class="sidebar-user">
+                    <span class="user-avatar">{{ user.get_username|first|upper }}</span>
+                    <span class="user-name">{{ user.get_username }}</span>
+                    <form method="post" action="{% url 'accounts:logout' %}">
+                        {% csrf_token %}
+                        <button class="logout-button" type="submit">Log out</button>
+                    </form>
+                </div>
+            </aside>
+            <div class="workspace">
+                <main class="page-content">
+                    {% if messages %}
+                        <div class="messages" role="status">
+                            {% for message in messages %}
+                                <p class="message {{ message.tags }}">{{ message }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+    {% else %}
+        <main class="auth-page">
+    {% endif %}
+        {% block content %}{% endblock %}
+    {% if user.is_authenticated %}
+            </main>
+        </div>
+    </div>
+    {% else %}
+        </main>
+    {% endif %}
+</body>
+</html>

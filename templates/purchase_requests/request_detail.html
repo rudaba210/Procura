@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}{{ purchase_request.request_number }} | Procura{% endblock %}
+
+{% block content %}
+    <div class="breadcrumbs"><a href="{% url 'purchase_requests:list' %}">Purchase Requests</a><span>/</span><span>{{ purchase_request.request_number }}</span></div>
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">{{ purchase_request.request_number }}</p>
+            <h1>{{ purchase_request.title }}</h1>
+            <p class="page-description">{{ purchase_request.department }} · Requested by {{ purchase_request.requester.get_username }}</p>
+        </div>
+        <span class="status-badge status-{{ purchase_request.status }}">{{ purchase_request.get_status_display }}</span>
+    </section>
+    {% if can_edit_request %}
+        <div class="form-actions detail-actions">
+            <a class="button button-secondary" href="{% url 'purchase_requests:update' purchase_request.pk %}">Edit and resubmit</a>
+        </div>
+    {% endif %}
+    <section class="panel form-section">
+        <div class="panel-heading"><div><h2>Request details</h2><p>Required by {{ purchase_request.required_date|date:"M j, Y" }}</p></div></div>
+        <p class="detail-purpose">{{ purchase_request.purpose|linebreaksbr }}</p>
+    </section>
+    <section class="panel form-section">
+        <div class="panel-heading"><div><h2>Requested items</h2><p>Estimated total: {{ purchase_request.currency }} {{ purchase_request.estimated_total|floatformat:2 }}</p></div></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th scope="col">Item</th><th scope="col">Specification</th><th scope="col">Quantity</th><th scope="col">Required by</th><th scope="col" class="numeric">Unit estimate</th><th scope="col" class="numeric">Line estimate</th></tr></thead>
+                <tbody>
+                    {% for item in purchase_request.items.all %}
+                        <tr><td>{{ item.description }}</td><td>{{ item.specification|default:"—" }}</td><td>{{ item.quantity }} {{ item.unit }}</td><td>{{ item.required_date|date:"M j, Y" }}</td><td class="numeric">{{ item.unit_estimate|default:"—" }}</td><td class="numeric">{{ item.estimated_total|floatformat:2 }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="panel form-section">
+        <div class="panel-heading">
+            <div><h2>Supplier quotations</h2><p>{{ purchase_request.quotations.count }} quotation{{ purchase_request.quotations.count|pluralize }} received</p></div>
+            {% if can_manage_quotations %}
+                <a class="button button-secondary button-small" href="{% url 'quotations:create' purchase_request.pk %}">+ Record quotation</a>
+            {% endif %}
+        </div>
+        {% if purchase_request.quotations.all %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th scope="col">Supplier</th><th scope="col">Quotation</th><th scope="col">Currency</th><th scope="col">Valid until</th><th scope="col" class="numeric">Total</th></tr></thead>
+                    <tbody>
+                        {% for quotation in purchase_request.quotations.all %}
+                            <tr>
+                                <td><a class="table-link" href="{% url 'quotations:detail' quotation.pk %}">{{ quotation.supplier.name }}</a></td>
+                                <td>{{ quotation.quotation_number }}</td>
+                                <td>{{ quotation.currency }}</td>
+                                <td>{{ quotation.valid_until|date:"M j, Y" }}</td>
+                                <td class="numeric">{{ quotation.currency }} {{ quotation.total_amount|floatformat:2 }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="muted-copy">No quotations have been recorded for this request yet.</p>
+        {% endif %}
+    </section>
+    <section class="panel form-section">
+        <div class="panel-heading">
+            <div>
+                <h2>Approval history</h2>
+                <p>{{ approval_history|length }} approval round{{ approval_history|length|pluralize }} recorded</p>
+            </div>
+            {% if can_assign_approval_now %}
+                <a class="button button-secondary button-small" href="{% url 'approvals:assign' purchase_request.pk %}">Send for approval</a>
+            {% endif %}
+        </div>
+        {% if approval_history %}
+            <div class="approval-history">
+                {% for approval in approval_history %}
+                    <article class="approval-history-card">
+                        <div class="approval-history-heading">
+                            <strong>Round {{ approval.round_number }}</strong>
+                            <span class="status-badge status-{{ approval.decision }}">{{ approval.get_decision_display }}</span>
+                        </div>
+                        <p>Assigned to {{ approval.approver.get_username }} · {{ approval.assigned_at|date:"M j, Y H:i" }}</p>
+                        <p>Recommended: {{ approval.recommended_quotation.supplier.name }} ({{ approval.recommended_quotation.currency }} {{ approval.recommended_quotation.total_amount|floatformat:2 }})</p>
+                        <p>{{ approval.recommendation_reason }}</p>
+                        {% if approval.comment %}<p class="approval-comment">Decision comment: {{ approval.comment }}</p>{% endif %}
+                        <a class="text-link" href="{% url 'approvals:detail' approval.pk %}">View approval</a>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="muted-copy">
+                {% if can_assign_approval_now %}
+                    Choose an approver and recommendation to start the approval round.
+                {% else %}
+                    Approval starts after procurement records at least one supplier quotation.
+                {% endif %}
+            </p>
+        {% endif %}
+    </section>
+    <section class="panel form-section">
+        <div class="panel-heading">
+            <div><h2>Contract / purchase order</h2><p>Post-approval order and expiry tracking.</p></div>
+            {% if can_create_contract %}
+                <a class="button button-secondary button-small" href="{% url 'contracts:create' purchase_request.pk %}">+ Record contract or PO</a>
+            {% endif %}
+        </div>
+        {% if contract %}
+            <div class="contract-summary">
+                <div>
+                    <a class="table-link" href="{% url 'contracts:detail' contract.pk %}">{{ contract.get_reference_type_display }} {{ contract.reference_number }}</a>
+                    <p>{{ contract.supplier.name }} · {{ contract.currency }} {{ contract.contract_value|floatformat:2 }}</p>
+                </div>
+                <span class="status-badge {% if contract.is_expiring_soon %}status-expiring{% else %}status-{{ contract.effective_status }}{% endif %}">{{ contract.expiry_status_label }}</span>
+            </div>
+            <p class="muted-copy">
+                {% if contract.end_date %}Ends {{ contract.end_date|date:"M j, Y" }}{% else %}No expiry date recorded{% endif %}
+            </p>
+        {% elif purchase_request.status == 'approved' %}
+            <p class="muted-copy">An authorized contract manager can record the approved supplier and order reference here.</p>
+        {% else %}
+            <p class="muted-copy">Contract tracking becomes available after approval.</p>
+        {% endif %}
+    </section>
+    {% if purchase_request.attachments.all %}
+        <section class="panel form-section">
+            <div class="panel-heading"><div><h2>Attachments</h2><p>Supporting documents uploaded with this request.</p></div></div>
+            <ul class="attachment-list">
+                {% for attachment in purchase_request.attachments.all %}
+                    <li><a href="{% url 'purchase_requests:attachment-download' attachment.pk %}">{{ attachment.original_name }}</a></li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+{% endblock %}

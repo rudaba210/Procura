@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | Procura{% endblock %}
+
+{% block content %}
+    <div class="breadcrumbs">
+        <a href="{% url 'purchase_requests:detail' purchase_request.pk %}">{{ purchase_request.request_number }}</a>
+        <span>/</span><span>{{ title }}</span>
+    </div>
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">APPROVED AWARD</p>
+            <h1>{{ title }}</h1>
+            <p class="page-description">{{ purchase_request.title }} · {{ purchase_request.department }}</p>
+        </div>
+    </section>
+    <div class="recommendation-card">
+        <strong>{{ quotation.supplier.name }}</strong>
+        <span>Approved quotation {{ quotation.quotation_number }} · {{ quotation.currency }} {{ quotation.total_amount|floatformat:2 }}</span>
+        <p>Supplier is taken from the approved procurement recommendation.</p>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="panel supplier-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-field {% if field.name == 'notes' or field.name == 'document' %}field-full{% endif %}">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <p class="form-hint">Expiry alerts appear when an active contract reaches its final 30 days.</p>
+        <div class="form-actions">
+            <a class="button button-ghost" href="{% url 'purchase_requests:detail' purchase_request.pk %}">Cancel</a>
+            <button class="button button-primary" type="submit">Save contract</button>
+        </div>
+    </form>
+{% endblock %}

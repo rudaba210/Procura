@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | Procura{% endblock %}
+
+{% block content %}
+    <div class="breadcrumbs">
+        <a href="{% url 'purchase_requests:detail' purchase_request.pk %}">{{ purchase_request.request_number }}</a>
+        <span>/</span><span>{{ title }}</span>
+    </div>
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">APPROVAL HANDOFF</p>
+            <h1>{{ title }}</h1>
+            <p class="page-description">{{ purchase_request.title }} · {{ purchase_request.department }}</p>
+        </div>
+    </section>
+    {% if not has_approvers %}
+        <div class="setup-notice" role="status">
+            <strong>No active users are assigned the Approver role.</strong>
+            Add an active approver in <a href="{% url 'admin:auth_user_changelist' %}">Administration</a> before continuing.
+        </div>
+    {% endif %}
+    <form method="post" class="panel supplier-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-field field-full">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="form-actions">
+            <a class="button button-ghost" href="{% url 'purchase_requests:detail' purchase_request.pk %}">Cancel</a>
+            <button class="button button-primary" type="submit" {% if not has_approvers %}disabled{% endif %}>Assign approver</button>
+        </div>
+    </form>
+{% endblock %}

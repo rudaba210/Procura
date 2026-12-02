@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Purchase Requests | Procura{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">PROCUREMENT</p>
+            <h1>Purchase Requests</h1>
+            <p class="page-description">Create and track your procurement requests.</p>
+        </div>
+        <a class="button button-primary" href="{% url 'purchase_requests:create' %}">+ New Purchase Request</a>
+    </section>
+    <section class="panel">
+        {% if purchase_requests %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th scope="col">Request ID</th><th scope="col">Title</th><th scope="col">Department</th><th scope="col">Required by</th><th scope="col">Status</th><th scope="col" class="numeric">Estimate</th></tr></thead>
+                    <tbody>
+                        {% for item in purchase_requests %}
+                            <tr>
+                                <td><a class="table-link" href="{% url 'purchase_requests:detail' item.pk %}">{{ item.request_number }}</a></td>
+                                <td>{{ item.title }}</td><td>{{ item.department.name }}</td><td>{{ item.required_date|date:"M j, Y" }}</td>
+                                <td><span class="status-badge status-{{ item.status }}">{{ item.get_status_display }}</span></td>
+                                <td class="numeric">{% if item.estimated_total %}{{ item.currency }} {{ item.estimated_total|floatformat:2 }}{% else %}—{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true">PR</span>
+                <h3>No requests to show</h3>
+                <p>Start by creating your first purchase request.</p>
+                <a class="button button-primary" href="{% url 'purchase_requests:create' %}">Create purchase request</a>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Quotations | Procura{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">SUPPLIER OFFERS</p>
+            <h1>Quotations</h1>
+            <p class="page-description">Review supplier offers received for purchase requests.</p>
+        </div>
+    </section>
+    <section class="panel supplier-panel">
+        <form method="get" class="filter-bar">
+            <div class="form-field search-field">
+                <label for="quotation-search">Search quotations</label>
+                <input id="quotation-search" type="search" name="q" value="{{ query }}" placeholder="Quotation number, supplier or request">
+            </div>
+            <button class="button button-secondary filter-button" type="submit">Search</button>
+        </form>
+        {% if quotations %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr><th scope="col">Quotation</th><th scope="col">Purchase request</th><th scope="col">Supplier</th><th scope="col">Valid until</th><th scope="col">Delivery</th><th scope="col" class="numeric">Total</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for quotation in quotations %}
+                            <tr>
+                                <td><a class="table-link" href="{% url 'quotations:detail' quotation.pk %}">{{ quotation.quotation_number }}</a></td>
+                                <td>{{ quotation.purchase_request.request_number }} · {{ quotation.purchase_request.title }}</td>
+                                <td>{{ quotation.supplier.name }}</td>
+                                <td>{{ quotation.valid_until|date:"M j, Y" }}</td>
+                                <td>{% if quotation.delivery_days != None %}{{ quotation.delivery_days }} days{% else %}—{% endif %}</td>
+                                <td class="numeric">{{ quotation.currency }} {{ quotation.total_amount|floatformat:2 }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true">Q</span>
+                <h3>No quotations yet</h3>
+                <p>Record supplier offers from a purchase request to see them here.</p>
+                <a class="button button-secondary" href="{% url 'purchase_requests:list' %}">View purchase requests</a>
+            </div>
+        {% endif %}
+        {% if page_obj.has_other_pages %}
+            <nav class="pagination" aria-label="Quotation pages">
+                {% if page_obj.has_previous %}
+                    <a class="button button-ghost button-small" href="?q={{ query|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>
+                {% endif %}
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a class="button button-ghost button-small" href="?q={{ query|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

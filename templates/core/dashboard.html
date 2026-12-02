@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Procura{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">OVERVIEW</p>
+            <h1>Dashboard</h1>
+            <p class="page-description">Monitor procurement activities and pending actions.</p>
+        </div>
+        <a class="button button-primary" href="{% url 'purchase_requests:create' %}">+ New Purchase Request</a>
+    </section>
+
+    <section class="stat-grid" aria-label="Procurement summary">
+        <article class="stat-card">
+            <span class="stat-label">Total Requests</span>
+            <strong class="stat-value">{{ total_request_count }}</strong>
+            <span class="stat-note">Requests you can access</span>
+        </article>
+        <article class="stat-card">
+            <span class="stat-label">Pending Approvals</span>
+            <strong class="stat-value">{{ pending_approval_count }}</strong>
+            <span class="stat-note note-warning">Awaiting a decision</span>
+        </article>
+        <article class="stat-card">
+            <span class="stat-label">Active Suppliers</span>
+            <strong class="stat-value">{{ active_supplier_count }}</strong>
+            <span class="stat-note note-success">Available for procurement</span>
+        </article>
+        <article class="stat-card">
+            <span class="stat-label">Active Contracts</span>
+            <strong class="stat-value">{{ active_contract_count }}</strong>
+            <span class="stat-note {% if expiring_contract_count %}note-warning{% endif %}">{{ expiring_contract_count }} expiring soon</span>
+        </article>
+    </section>
+
+    <section class="panel recent-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Recent Purchase Requests</h2>
+                <p>Latest requests in your workspace</p>
+            </div>
+            <a class="text-link" href="{% url 'purchase_requests:list' %}">View all</a>
+        </div>
+        {% if recent_requests %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Request ID</th>
+                            <th scope="col">Request Title</th>
+                            <th scope="col">Department</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="numeric">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for purchase_request in recent_requests %}
+                            <tr>
+                                <td><a class="table-link" href="{% url 'purchase_requests:detail' purchase_request.pk %}">{{ purchase_request.request_number }}</a></td>
+                                <td>{{ purchase_request.title }}</td>
+                                <td>{{ purchase_request.department.name }}</td>
+                                <td><span class="status-badge status-{{ purchase_request.status }}">{{ purchase_request.get_status_display }}</span></td>
+                                <td class="numeric">{% if purchase_request.estimated_total %}{{ purchase_request.currency }} {{ purchase_request.estimated_total|floatformat:2 }}{% else %}—{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true">PR</span>
+                <h3>No purchase requests yet</h3>
+                <p>Create a request to start tracking procurement activity.</p>
+                <a class="button button-secondary" href="{% url 'purchase_requests:create' %}">Create your first request</a>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

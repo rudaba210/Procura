@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Approvals | Procura{% endblock %}
+
+{% block content %}
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">DECISION WORKSPACE</p>
+            <h1>Approvals</h1>
+            <p class="page-description">Review assigned procurement recommendations and decisions.</p>
+        </div>
+        <div class="approval-count"><strong>{{ pending_count }}</strong><span>pending</span></div>
+    </section>
+    <section class="panel supplier-panel">
+        {% if approvals %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr><th scope="col">Request</th><th scope="col">Department</th><th scope="col">Approver</th><th scope="col">Recommendation</th><th scope="col">Assigned</th><th scope="col">Decision</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for approval in approvals %}
+                            <tr>
+                                <td><a class="table-link" href="{% url 'approvals:detail' approval.pk %}">{{ approval.purchase_request.request_number }} · {{ approval.purchase_request.title }}</a></td>
+                                <td>{{ approval.purchase_request.department.name }}</td>
+                                <td>{{ approval.approver.get_username }}</td>
+                                <td>{{ approval.recommended_quotation.supplier.name }}</td>
+                                <td>{{ approval.assigned_at|date:"M j, Y" }}</td>
+                                <td><span class="status-badge status-{{ approval.decision }}">{{ approval.get_decision_display }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true">A</span>
+                <h3>No approval tasks</h3>
+                <p>Requests assigned to you for a decision will appear here.</p>
+            </div>
+        {% endif %}
+        {% if page_obj.has_other_pages %}
+            <nav class="pagination" aria-label="Approval pages">
+                {% if page_obj.has_previous %}
+                    <a class="button button-ghost button-small" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                {% endif %}
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a class="button button-ghost button-small" href="?page={{ page_obj.next_page_number }}">Next</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

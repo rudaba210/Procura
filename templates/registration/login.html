@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in | Procura{% endblock %}
+
+{% block content %}
+    <h1>Sign in to Procura</h1>
+    {% if form.errors %}
+        <p role="alert">Your username or password was not recognized. Please try again.</p>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Sign in</button>
+    </form>
+{% endblock %}

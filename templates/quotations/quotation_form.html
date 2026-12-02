@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | Procura{% endblock %}
+
+{% block content %}
+    <div class="breadcrumbs">
+        <a href="{% url 'purchase_requests:detail' purchase_request.pk %}">{{ purchase_request.request_number }}</a>
+        <span>/</span><span>{{ title }}</span>
+    </div>
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">SUPPLIER OFFER</p>
+            <h1>{{ title }}</h1>
+            <p class="page-description">{{ purchase_request.title }} · {{ purchase_request.department }}</p>
+        </div>
+    </section>
+    <form method="post" enctype="multipart/form-data" class="request-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        <section class="panel form-section">
+            <div class="panel-heading">
+                <div><h2>Offer details</h2><p>Enter the supplier's reference and commercial terms.</p></div>
+            </div>
+            <div class="form-grid">
+                {% for field in form %}
+                    <div class="form-field {% if field.name == 'payment_terms' or field.name == 'warranty' or field.name == 'document' %}field-full{% endif %}">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                        {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+        <section class="panel form-section">
+            <div class="panel-heading">
+                <div><h2>Quoted items</h2><p>Select requested items and enter each supplier's unit price.</p></div>
+                <button class="button button-secondary button-small" type="button" id="add-quote-item">+ Add item</button>
+            </div>
+            {{ formset.management_form }}
+            {% if formset.non_form_errors %}<div class="form-errors">{{ formset.non_form_errors }}</div>{% endif %}
+            <div id="quote-item-forms" class="item-form-list">
+                {% for item_form in formset %}
+                    <fieldset class="item-card">
+                        <legend class="item-legend">Quoted item <span class="item-number">{{ forloop.counter }}</span></legend>
+                        {% for hidden in item_form.hidden_fields %}{{ hidden }}{% endfor %}
+                        {% if item_form.non_field_errors %}<div class="form-errors">{{ item_form.non_field_errors }}</div>{% endif %}
+                        <div class="form-grid">
+                            {% for field in item_form.visible_fields %}
+                                {% if field.name != 'DELETE' %}
+                                    <div class="form-field">
+                                        {{ field.label_tag }}
+                                        {{ field }}
+                                        {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <div class="item-actions"><label class="delete-item-label">{{ item_form.DELETE }} Remove item</label></div>
+                    </fieldset>
+                {% endfor %}
+            </div>
+            <template id="empty-quote-item-form">
+                <fieldset class="item-card">
+                    <legend class="item-legend">Quoted item <span class="item-number"></span></legend>
+                    {% for hidden in formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+                    <div class="form-grid">
+                        {% for field in formset.empty_form.visible_fields %}
+                            {% if field.name != 'DELETE' %}
+                                <div class="form-field">{{ field.label_tag }}{{ field }}</div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <div class="item-actions"><label class="delete-item-label">{{ formset.empty_form.DELETE }} Remove item</label></div>
+                </fieldset>
+            </template>
+            <p class="form-hint">Line totals use the requested quantity. Tax and discount are applied to the quotation subtotal.</p>
+        </section>
+        <div class="form-actions">
+            <a class="button button-ghost" href="{% url 'purchase_requests:detail' purchase_request.pk %}">Cancel</a>
+            <button class="button button-primary" type="submit">Save quotation</button>
+        </div>
+    </form>
+    <script>
+        (() => {
+            const list = document.getElementById('quote-item-forms');
+            const totalForms = document.getElementById('id_items-TOTAL_FORMS');
+            const template = document.getElementById('empty-quote-item-form');
+            document.getElementById('add-quote-item').addEventListener('click', () => {
+                const index = Number(totalForms.value);
+                const html = template.innerHTML.replaceAll('__prefix__', index);
+                list.insertAdjacentHTML('beforeend', html);
+                totalForms.value = index + 1;
+                list.lastElementChild.querySelector('.item-number').textContent = index + 1;
+            });
+            list.addEventListener('change', (event) => {
+                if (event.target.matches('input[type="checkbox"][name$="-DELETE"]')) {
+                    event.target.closest('.item-card').classList.toggle('is-marked-delete', event.target.checked);
+                }
+            });
+            list.querySelectorAll('.item-card').forEach((item, index) => {
+                item.querySelector('.item-number').textContent = index + 1;
+            });
+        })();
+    </script>
+{% endblock %}

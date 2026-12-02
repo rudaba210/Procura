@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}{{ contract.reference_number }} | Procura{% endblock %}
+
+{% block content %}
+    <div class="breadcrumbs"><a href="{% url 'contracts:list' %}">Contracts</a><span>/</span><span>{{ contract.reference_number }}</span></div>
+    <section class="page-heading">
+        <div>
+            <p class="eyebrow">{{ contract.purchase_request.request_number }} · {{ contract.get_reference_type_display }}</p>
+            <h1>{{ contract.reference_number }}</h1>
+            <p class="page-description">{{ contract.purchase_request.title }}</p>
+        </div>
+        <span class="status-badge {% if contract.is_expiring_soon %}status-expiring{% else %}status-{{ contract.effective_status }}{% endif %}">{{ contract.expiry_status_label }}</span>
+    </section>
+    <section class="panel form-section">
+        <div class="panel-heading"><div><h2>Contract details</h2><p>Recorded {{ contract.created_at|date:"M j, Y" }}</p></div></div>
+        <dl class="detail-grid">
+            <div><dt>Supplier</dt><dd>{{ contract.supplier.name }}</dd></div>
+            <div><dt>Purchase request</dt><dd><a class="table-link" href="{% url 'purchase_requests:detail' contract.purchase_request.pk %}">{{ contract.purchase_request.request_number }}</a></dd></div>
+            <div><dt>Reference type</dt><dd>{{ contract.get_reference_type_display }}</dd></div>
+            <div><dt>Reference number</dt><dd>{{ contract.reference_number }}</dd></div>
+            <div><dt>Contract value</dt><dd>{{ contract.currency }} {{ contract.contract_value|floatformat:2 }}</dd></div>
+            <div><dt>Approved quotation</dt><dd><a class="table-link" href="{% url 'quotations:detail' contract.quotation.pk %}">{{ contract.quotation.quotation_number }}</a></dd></div>
+            <div><dt>Start date</dt><dd>{{ contract.start_date|date:"M j, Y" }}</dd></div>
+            <div><dt>End date</dt><dd>{% if contract.end_date %}{{ contract.end_date|date:"M j, Y" }}{% else %}No expiry date{% endif %}</dd></div>
+            {% if contract.notes %}<div class="field-full"><dt>Notes</dt><dd>{{ contract.notes|linebreaksbr }}</dd></div>{% endif %}
+        </dl>
+    </section>
+    {% if contract.attachments.all %}
+        <section class="panel form-section">
+            <div class="panel-heading"><div><h2>Documents</h2><p>Agreement and purchase order files.</p></div></div>
+            <ul class="attachment-list">
+                {% for attachment in contract.attachments.all %}
+                    <li><a href="{% url 'contracts:attachment-download' attachment.pk %}">{{ attachment.original_name }}</a></li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+    {% if can_manage_contracts and contract.status == 'active' %}
+        <section class="panel form-section">
+            <div class="panel-heading"><div><h2>Close contract</h2><p>Closing this contract marks its purchase request completed.</p></div></div>
+            <form method="post" action="{% url 'contracts:close' contract.pk %}">
+                {% csrf_token %}
+                <button class="button button-danger" type="submit">Close contract</button>
+            </form>
+        </section>
+    {% endif %}
+{% endblock %}
